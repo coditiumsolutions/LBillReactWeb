@@ -109,8 +109,8 @@ export const generateNetMeteringPDF = (billingData, projects) => {
         },
       ],
       [
-        electricityBillsNetMeter.customerNo,
-        "1",
+        customerDetail.customerNo,
+        electricityBillsNetMeter.mf,
         `${electricityBillsNetMeter.billingMonth} ${electricityBillsNetMeter.billingYear}`,
         {
           content: formatDate(electricityBillsNetMeter.readingDate),
@@ -199,7 +199,7 @@ export const generateNetMeteringPDF = (billingData, projects) => {
       ],
       [
         {
-          content: `${electricityBillsNetMeter.btNo}`,
+          content: `${customerDetail.btNo}`,
           styles: { lineWidth: { top: 0.1, right: 0, bottom: 0, left: 0.1 } },
         },
         {
@@ -207,7 +207,7 @@ export const generateNetMeteringPDF = (billingData, projects) => {
           styles: { lineWidth: { top: 0.1, right: 0, bottom: 0, left: 0 } },
         },
         {
-          content: `${electricityBillsNetMeter.installedOn}`,
+          content: `${customerDetail.installedOn}`,
           styles: { lineWidth: { top: 0.1, right: 0, bottom: 0, left: 0 } },
         },
         {
@@ -242,7 +242,7 @@ export const generateNetMeteringPDF = (billingData, projects) => {
           styles: { lineWidth: { top: 0, right: 0, bottom: 0.1, left: 0.1 } },
         },
         {
-          content: `${electricityBillsNetMeter.meterType}`,
+          content: `${customerDetail.meterType}`,
           styles: { lineWidth: { top: 0, right: 0, bottom: 0.1, left: 0 } },
         },
         {
@@ -260,7 +260,7 @@ export const generateNetMeteringPDF = (billingData, projects) => {
       ],
       [
         {
-          content: `${electricityBillsNetMeter.meterNo}`,
+          content: `${customerDetail.meterNo}`,
           styles: { lineWidth: { top: 0.1, right: 0, bottom: 0, left: 0.1 } },
         },
         {
@@ -942,17 +942,17 @@ export const generateNetMeteringPDF = (billingData, projects) => {
           styles: { fontStyle: "bold" },
         },
         { content: "Reference No", styles: {} },
-        { content: electricityBillsNetMeter.customerNo, styles: {} },
+        { content: customerDetail.customerNo, styles: {} },
       ],
       [
-        { content: electricityBillsNetMeter.customerName, colSpan: 2, styles: {} },
+        { content: customerDetail.customerName, colSpan: 2, styles: {} },
         {
-          content: `${customerDetail.ploNo}    /   ${electricityBillsNetMeter.block}    /    ${electricityBillsNetMeter.sector}`,
+          content: `${customerDetail.ploNo}    /   ${customerDetail.block}    /    ${customerDetail.sector}`,
           colSpan: 2,
           styles: {},
         },
         { content: "Meter Number", styles: {} },
-        { content: electricityBillsNetMeter.meterNo, styles: {} },
+        { content: customerDetail.meterNo, styles: {} },
       ],
       [
         { content: "Bill Month", colSpan: 2, styles: {} },
@@ -974,7 +974,7 @@ export const generateNetMeteringPDF = (billingData, projects) => {
           content: formatDate(electricityBillsNetMeter.dueDate),
           styles: { fontStyle: "bold" },
         },
-        { content: electricityBillsNetMeter.btNo, styles: { fontStyle: "bold" } },
+        { content: customerDetail.btNo, styles: { fontStyle: "bold" } },
         { content: "Late Payment", styles: {} },
         {
           content: electricityBillsNetMeter.billAmountAfterDueDate,
@@ -1021,17 +1021,17 @@ export const generateNetMeteringPDF = (billingData, projects) => {
           styles: { fontStyle: "bold" },
         },
         { content: "Reference No", styles: {} },
-        { content: electricityBillsNetMeter.customerNo, styles: {} },
+        { content: customerDetail.customerNo, styles: {} },
       ],
       [
-        { content: electricityBillsNetMeter.customerName, colSpan: 2, styles: {} },
+        { content: customerDetail.customerName, colSpan: 2, styles: {} },
         {
-          content: `${customerDetail.ploNo}    /   ${electricityBillsNetMeter.block}    /    ${electricityBillsNetMeter.sector}`,
+          content: `${customerDetail.ploNo}    /   ${customerDetail.block}    /    ${customerDetail.sector}`,
           colSpan: 2,
           styles: {},
         },
         { content: "Meter Number", styles: {} },
-        { content: electricityBillsNetMeter.meterNo, styles: {} },
+        { content: customerDetail.meterNo, styles: {} },
       ],
       [
         { content: "Bill Month", colSpan: 2, styles: {} },
@@ -1053,7 +1053,7 @@ export const generateNetMeteringPDF = (billingData, projects) => {
           content: formatDate(electricityBillsNetMeter.dueDate),
           styles: { fontStyle: "bold" },
         },
-        { content: electricityBillsNetMeter.btNo, styles: { fontStyle: "bold" } },
+        { content: customerDetail.btNo, styles: { fontStyle: "bold" } },
         { content: "Late Payment", styles: {} },
         {
           content: electricityBillsNetMeter.billAmountAfterDueDate,
@@ -1097,7 +1097,7 @@ export const generateNetMeteringPDF = (billingData, projects) => {
       ["Sales Tax", `-                 ${electricityBillsNetMeter.salesTax ?? ""}`],
       ["Extra Tax", `-                 ${electricityBillsNetMeter.extraTax ?? ""}`],
       ["Income Tax", `-                 ${electricityBillsNetMeter.incomeTax ?? ""}`],
-      [{ content: `FPA (Feb-24 @4.9213)`, styles: { fontSize: 7.5 } }, `-                ${electricityBillsNetMeter.fpacharges}`],
+      [{ content: `FPA ${electricityBillsNetMeter.fpaRate}`, styles: { fontSize: 7.5 } }, `-                ${electricityBillsNetMeter.fpacharges}`],
       ["NM(Cur-crdt)", `-                ${electricityBillsNetMeter.nmPreviousCredit}`],
       ["NM(Pre-Crdt)", `-                ${electricityBillsNetMeter.nmCurrentCredit}`],
       [{ content: "NM(Total-Crdt) Remaining", styles: { fontSize: 7.4 } }, `-                ${electricityBillsNetMeter.nmTotalCredit}`],
@@ -1131,7 +1131,7 @@ export const generateNetMeteringPDF = (billingData, projects) => {
     margin: { left: 74.5 },
     tableWidth: 55.5,
     body: [
-      ["UBL Bank(PK60 UNIL 0109000201226209)"],
+      
       [""],
       ["Facilitation Center Bahria Mohlanwal (only Cash)"],
       [""],
@@ -1157,7 +1157,7 @@ export const generateNetMeteringPDF = (billingData, projects) => {
     margin: { left: 26 },
     tableWidth: 60,
     body: [
-      [{ content: "Month", colSpan: 2 }, "Units", "Bill"],
+      [{ content: "Month", colSpan: 1 }, "Year" , "Units", "Bill"],
       [`${billHistory[0]?.billingMonth?.slice(0, 3)}`, `${billHistory[0]?.billingYear}`, `${billHistory[0]?.units}`, `${billHistory[0]?.bill}`],
       [`${billHistory[1]?.billingMonth?.slice(0, 3)}`, `${billHistory[1]?.billingYear}`, `${billHistory[1]?.units}`, `${billHistory[1]?.bill}`],
       [`${billHistory[2]?.billingMonth?.slice(0, 3)}`, `${billHistory[2]?.billingYear}`, `${billHistory[2]?.units}`, `${billHistory[2]?.bill}`],
@@ -1227,7 +1227,7 @@ export const generateNetMeteringPDF = (billingData, projects) => {
 
 
 
-  const fileName = `NetMetering ${electricityBillsNetMeter.btNo} ${electricityBillsNetMeter.billingMonth} ${electricityBillsNetMeter.billingYear} .pdf`;
+  const fileName = `NetMetering ${customerDetail.btNo} ${electricityBillsNetMeter.billingMonth} ${electricityBillsNetMeter.billingYear} .pdf`;
   const blob = doc.output("blob");
   const blobUrl = URL.createObjectURL(blob);
 
