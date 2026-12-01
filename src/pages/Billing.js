@@ -1,13 +1,28 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Container,  TextField, MenuItem,  Button,  Box, FormControl, InputLabel, Typography, Select,  Alert, CircularProgress} from "@mui/material";
+import { Container,  TextField, MenuItem,  Button,  Box, FormControl, InputLabel, Typography, Select,  Alert, CircularProgress, Divider} from "@mui/material";
 import ElectricBoltIcon from '@mui/icons-material/ElectricBolt';
 import HomeRepairServiceIcon from '@mui/icons-material/HomeRepairService';
-import RestartAltIcon from '@mui/icons-material/RestartAlt';
+import ReCAPTCHA from "react-google-recaptcha";
 import { generateElectricityPDF } from "../reports/ElectricityBill";
 import { generateMaintenancePDF } from "../reports/MaintenanceBill"; 
 import { generateNetMeteringPDF } from "../reports/NetMeteringBill"; 
 
+const GOOGLE_TEST_SITE_KEY = "6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI";
+const PRODUCTION_SITE_KEY =
+  process.env.REACT_APP_RECAPTCHA_SITE_KEY || "6LeKXjsuAAAAAFz61emhLwzGUkQk8cMr3Uv_eQ6t";
+
+const isLocalHost = () => {
+  if (typeof window === "undefined") return false;
+  const host = window.location.hostname;
+  return host === "localhost" || host === "127.0.0.1" || host === "[::1]";
+};
+
 const Billing = () => {
+  const usingLocalTestCaptcha = isLocalHost();
+  const RECAPTCHA_SITE_KEY = usingLocalTestCaptcha
+    ? GOOGLE_TEST_SITE_KEY
+    : PRODUCTION_SITE_KEY;
+
   const [billingData, setBillingData] = useState({
     billingType: "electricity",
     btNo: "",
@@ -15,9 +30,10 @@ const Billing = () => {
   });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-
+  const [captchaToken, setCaptchaToken] = useState(null);
 
   const btNoRef = useRef(null);
+  const captchaRef = useRef(null);
 
   useEffect(() => {
     if (btNoRef.current) {
@@ -25,14 +41,24 @@ const Billing = () => {
     }
   }, []);
 
+  const formPanelSx = {
+    // Form sits on the full-screen glass — keep this panel light/transparent
+    backgroundColor: "transparent",
+    border: "none",
+    boxShadow: "none",
+    p: { xs: 2, md: 2.5 },
+    minWidth: 0,
+    width: "100%",
+  };
+
   // Professional color palette with perfect contrast
   const colors = {
-    primary: "#2563eb", // Professional blue
-    primaryLight: "#3b82f6",
-    primaryDark: "#1d4ed8",
-    secondary: "#64748b", // Neutral gray
-    accent: "#f59e0b", // Amber accent
-    text: "#ffffff", // White text for better contrast on background
+    primary: "#1f53dc",
+    primaryLight: "#3d6ce3",
+    primaryDark: "#1a46bb",
+    secondary: "#64748b",
+    accent: "#f59e0b",
+    text: "#ffffff",
     textLight: "#e2e8f0",
     textLighter: "#cbd5e1",
     success: "#10b981",
@@ -119,10 +145,23 @@ const Billing = () => {
   //   }
   // };
 
+  const resetCaptcha = () => {
+    setCaptchaToken(null);
+    if (captchaRef.current) {
+      captchaRef.current.reset();
+    }
+  };
+
+  const handleCaptchaChange = (token) => {
+    setCaptchaToken(token);
+    if (error) setError("");
+  };
+
   const handleGenerate = async () => {
     if (!billingData.billingType) return setError("Please select billing type");
     if (!billingData.btNo) return setError("Please enter BTNo");
     if (!billingData.project) return setError("Please select project");
+    if (!captchaToken) return setError("Please complete the CAPTCHA");
 
     setLoading(true);
     setError("");
@@ -130,13 +169,11 @@ const Billing = () => {
     try {
       let formattedBTNo = billingData.btNo.trim().toUpperCase();
 
-
-      // 🔍 Maintenance prefix + project validation
+      // Maintenance prefix + project validation
       if (billingData.billingType === "maintenance") {
         const selectedProject = projects.find(p => p.value === billingData.project);
         const projectLabel = selectedProject?.label || "";
 
-        // 🧾 Check if BTNo and selected project mismatch
         if (formattedBTNo.startsWith("BTL-") && !projectLabel.includes("MOHLANWAL - Residential")) {
           setError("Wrong Project Selected");
           return;
@@ -153,15 +190,13 @@ const Billing = () => {
         }
       }
 
-      
-
-      // ✅ Normalize project before API call
+      // Normalize project before API call
       let projectForApi = billingData.project;
       if (projectForApi === "MohlanwalResidential" || projectForApi === "MohlanwalCommercial") {
         projectForApi = "Mohlanwal";
       }
 
-      // ✅ Auto prefix logic based on billing type + projectForApi
+      // Auto prefix logic based on billing type + projectForApi
       if (
         !formattedBTNo.startsWith("BTL-") &&
         !formattedBTNo.startsWith("BTO-") &&
@@ -169,131 +204,99 @@ const Billing = () => {
         !formattedBTNo.startsWith("BTOM-")
       ) {
         if (billingData.billingType === "electricity") {
-          // 🔌 Electricity Bill Prefix
           if (projectForApi === "Mohlanwal") {
             formattedBTNo = `BTL-${formattedBTNo}`;
           } else if (projectForApi === "Orchards") {
             formattedBTNo = `BTO-${formattedBTNo}`;
           }
-        }
-
-        else if (billingData.billingType === "maintenance") {
-          // 🧾 Maintenance Bill Prefix
+        } else if (billingData.billingType === "maintenance") {
           if (billingData.project === "MohlanwalResidential") {
             formattedBTNo = `BTL-${formattedBTNo}`;
-          }
-          else if (billingData.project === "MohlanwalCommercial") {
+          } else if (billingData.project === "MohlanwalCommercial") {
             formattedBTNo = `BTLC-${formattedBTNo}`;
-          }
-          else if (projectForApi === "Orchards") {
+          } else if (projectForApi === "Orchards") {
             formattedBTNo = `BTOM-${formattedBTNo}`;
           }
         }
       }
 
-
-
-
-      // 🔧 Change base URL here manually
+      // Change base URL here manually
       // const baseUrl = "https://localhost:7108/api";
       // const baseUrl = "http://172.20.228.2/api";
       // const baseUrl = "https://btbilling-f9g3ahd4gpexhxha.canadacentral-01.azurewebsites.net/api";
       // const baseUrl = "http://34.31.174.65:5050/api";
       // const baseUrl = "http://103.175.122.32:82/api";
-      const baseUrl = "https://softwaredemo.space:82/api";
-  
-      
-      
-      const maintenanceUrl = `${baseUrl}/MaintenanceBill?btNo=${formattedBTNo}&project=${projectForApi}`;
-      const netMeterUrl =    `${baseUrl}/ElectricityBillsNetMeter?BTNo=${formattedBTNo}&Project=${projectForApi}`;
-      const electricityUrl = `${baseUrl}/ElectricityBill?btNo=${formattedBTNo}&project=${projectForApi}`;
-      let apiUrl = "";
+      const baseUrl = "https://softwaredemo.tech:82/api";
+
+      const captchaHeaders = {
+        "X-Recaptcha-Token": captchaToken,
+      };
+
       let pdfFunction = null;
+      let billPayload = null;
 
-      // ---------------------------------------------------
-      // 1️⃣ STEP: Maintenance
-      // ---------------------------------------------------
       if (billingData.billingType === "maintenance") {
-        apiUrl = maintenanceUrl
+        const apiUrl = `${baseUrl}/MaintenanceBill?btNo=${encodeURIComponent(formattedBTNo)}&project=${encodeURIComponent(projectForApi)}`;
+        const response = await fetch(apiUrl, { headers: captchaHeaders });
+
+        if (response.status === 401) {
+          setError("CAPTCHA verification failed. Please try again.");
+          resetCaptcha();
+          return;
+        }
+
+        if (response.status === 404) {
+          setError("No bill found for this BTNo and Project.");
+          return;
+        }
+
+        if (!response.ok) throw new Error("Failed to fetch bill data");
+
+        billPayload = await response.json();
         pdfFunction = generateMaintenancePDF;
-      }
+      } else if (billingData.billingType === "electricity") {
+        const apiUrl = `${baseUrl}/Electricity_NetMeterBill?BTNo=${encodeURIComponent(formattedBTNo)}&Project=${encodeURIComponent(projectForApi)}`;
+        const response = await fetch(apiUrl, { headers: captchaHeaders });
 
-      // ---------------------------------------------------
-      // 2️⃣ STEP: Electricity / Net Metering Detection
-      // ---------------------------------------------------
-      else if (billingData.billingType === "electricity") {
+        if (response.status === 401) {
+          setError("CAPTCHA verification failed. Please try again.");
+          resetCaptcha();
+          return;
+        }
 
-        const netResponse = await fetch(netMeterUrl);
+        if (!response.ok) throw new Error("Failed to fetch bill data");
 
-        if (netResponse.ok) {
-          const netData = await netResponse.json();
+        const result = await response.json();
 
-          if (netData && netData.electricityBillsNetMeter) {
-            apiUrl = netMeterUrl;
-            pdfFunction = generateNetMeteringPDF;
+        if (!result?.found || !result?.data) {
+          setError("No bill found for this BTNo and Project.");
+          return;
+        }
 
-          } else {
-            apiUrl = electricityUrl
-            pdfFunction = generateElectricityPDF;
-          }
+        billPayload = result.data;
+
+        if (result.billType === "NetMeter") {
+          pdfFunction = generateNetMeteringPDF;
         } else {
-          apiUrl = electricityUrl
           pdfFunction = generateElectricityPDF;
         }
       }
 
-      // ---------------------------------------------------
-      // 3️⃣ STEP: Validate API selection
-      // ---------------------------------------------------
-      if (!apiUrl || !pdfFunction) {
-        setError("Unable to determine which bill to generate.");
-        setLoading(false);
+      if (!pdfFunction || !billPayload || Object.keys(billPayload).length === 0) {
+        setError("Unable to generate bill. Please try again.");
         return;
       }
 
-      // console.log("🌐 Fetching Data From:", apiUrl);
-      const response = await fetch(apiUrl);
-
-      if (response.status === 404) {
-        setError("No bill found for this BTNo and Project.");
-        setLoading(false);
-        return;
-      }
-
-      if (!response.ok) throw new Error("Failed to fetch bill data");
-
-      const data = await response.json();
-
-      if (!data || Object.keys(data).length === 0) {
-        setError("No bill data found.");
-        setLoading(false);
-        return;
-      }
-
-      // ---------------------------------------------------
-      // 4️⃣ STEP: Generate PDF
-      // ---------------------------------------------------
-      pdfFunction(data, projects);
+      pdfFunction(billPayload, projects);
+      resetCaptcha();
     } catch (err) {
-      // console.error("❌ Error:", err);
       setError("Error fetching bill data. Please try again.");
+      resetCaptcha();
     } finally {
       setLoading(false);
     }
   };
 
-
-
-  const resetForm = () => {
-    setBillingData({ billingType: "electricity", btNo: "", project: "" });
-    setError("");
-    // 👇 After reset, focus again on BT Number field
-    if (btNoRef.current) {
-      btNoRef.current.focus();
-    }
-  };
-
-  // ⬇️ Add this function inside your component
   const handleKeyDown = (e) => {
     if (e.key === "Enter") {
       e.preventDefault(); // Prevent default form submit/refresh
@@ -305,9 +308,9 @@ const Billing = () => {
   // Enhanced field styles with modern look
   const fieldStyles = {
   '& .MuiOutlinedInput-root': {
-    borderRadius: '10px',
+    borderRadius: '8px',
     backgroundColor: '#ffffff',
-    boxShadow: '0 3px 8px rgba(0, 0, 0, 0.08)',
+    boxShadow: '0 2px 6px rgba(0, 0, 0, 0.08)',
     '&:hover fieldset': {
       borderColor: colors.primaryLight,
     },
@@ -317,115 +320,103 @@ const Billing = () => {
     },
   },
   "& .MuiInputBase-root": { 
-    height: "44px", // 👈 field height
-    borderRadius: '10px',
-    fontSize: '15px',
+    height: "48px",
+    borderRadius: '8px',
+    fontSize: '16px',
     display: 'flex',
-    alignItems: 'center', // 👈 keeps input text vertically centered
+    alignItems: 'center',
   },
   "& .MuiOutlinedInput-input": { 
-    padding: "0 14px", // 👈 no vertical padding, so text stays centered
+    padding: "0 14px",
     color: '#1e293b',
+    fontSize: '16px',
+  },
+  "& .MuiSelect-select": {
+    fontSize: '16px',
   },
   "& .MuiInputLabel-root": {
-    transform: "translate(14px, 10px) scale(1)", // 👈 label start position
-    fontSize: '15px',
+    transform: "translate(14px, 12px) scale(1)",
+    fontSize: '16px',
     color: '#64748b',
     "&.Mui-focused, &.MuiFormLabel-filled": {
-      transform: "translate(14px, -8px) scale(0.85)", // 👈 label moves up nicely
+      transform: "translate(12px, -8px) scale(0.85)",
       color: colors.primary,
       backgroundColor: '#ffffff',
-      padding: '0 6px',
+      padding: '0 4px',
       fontWeight: '600'
     },
   },
   width: "100%",
+  maxWidth: "100%",
 };
 
 
-  // Generate Bill Button - Professional blue
+  const BUTTON_BG = '#1f53dc';
+  const BUTTON_BG_HOVER = '#1a46bb';
+  const BUTTON_TEXT = '#ffffff';
+
+  // Shared button color: #1f53dc (forced over MUI theme)
   const primaryButtonStyle = {
-    background: `linear-gradient(135deg, ${colors.primary} 0%, ${colors.primaryDark} 100%)`,
-    borderRadius: '12px',
-    boxShadow: '0 6px 20px rgba(37, 99, 235, 0.4)',
+    bgcolor: `${BUTTON_BG} !important`,
+    backgroundColor: `${BUTTON_BG} !important`,
+    backgroundImage: 'none !important',
+    borderRadius: '8px',
+    boxShadow: '0 4px 12px rgba(31, 83, 220, 0.4)',
     fontWeight: 'bold',
     textTransform: 'none',
-    padding: '16px 24px',
-    height: '56px',
+    padding: '10px 18px',
+    height: '48px',
     fontSize: '16px',
-    letterSpacing: '0.5px',
-    minWidth: '160px',
-    color: '#ffffff',
+    letterSpacing: '0.3px',
+    minWidth: 0,
+    color: `${BUTTON_TEXT} !important`,
+    opacity: 1,
     '&:hover': {
-      background: `linear-gradient(135deg, ${colors.primaryDark} 0%, #1e40af 100%)`,
-      boxShadow: '0 8px 25px rgba(37, 99, 235, 0.5)',
+      bgcolor: `${BUTTON_BG_HOVER} !important`,
+      backgroundColor: `${BUTTON_BG_HOVER} !important`,
+      backgroundImage: 'none !important',
+      boxShadow: '0 6px 16px rgba(31, 83, 220, 0.5)',
       transform: 'translateY(-1px)',
     },
     '&:active': {
       transform: 'translateY(0)',
     },
-    '&:disabled': {
-      background: 'rgba(255, 255, 255, 0.2)',
-      color: 'rgba(255, 255, 255, 0.5)',
-      boxShadow: 'none',
+    '&.Mui-disabled, &:disabled': {
+      bgcolor: `${BUTTON_BG} !important`,
+      backgroundColor: `${BUTTON_BG} !important`,
+      backgroundImage: 'none !important',
+      color: `${BUTTON_TEXT} !important`,
+      boxShadow: 'none !important',
+      opacity: '0.65 !important',
     },
     transition: 'all 0.3s ease'
   };
 
   
-  const resetButtonStyle = {
-    border: `2px solid rgba(220, 38, 38, 0.6)`, // red border
-    borderRadius: '12px',
-    color: "white", // red text
-    fontWeight: '600',
-    textTransform: 'none',
-    padding: '16px 20px',
-    height: '56px',
-    fontSize: '14px',
-    backgroundColor: 'rgba(220, 38, 38, 0.1)', // light red background
-    letterSpacing: '0.5px',
-    minWidth: '100px',
-    backdropFilter: 'blur(10px)',
-    '&:hover': {
-      backgroundColor: 'rgba(220, 38, 38, 0.2)', // darker red on hover
-      border: `2px solid rgba(220, 38, 38, 0.9)`,
-      boxShadow: '0 4px 12px rgba(220, 38, 38, 0.3)',
-      transform: 'translateY(-1px)',
-      color: '#b91c1c', // darker red text on hover
-    },
-    '&:active': {
-      transform: 'translateY(0)',
-    },
-    transition: 'all 0.3s ease'
-  };
-
-
-  // Billing type buttons - Glass effect
+  // Billing type buttons — same #1f53dc for all states
   const billingTypeButtonStyle = (isActive) => ({
-    borderRadius: '12px',
+    borderRadius: '8px',
     textTransform: 'none',
     fontWeight: 'bold',
-    padding: '16px 20px',
+    padding: '10px 14px',
     flex: 1,
-    minWidth: '140px',
-    height: '56px',
-    fontSize: '15px',
-    background: isActive 
-      ? `linear-gradient(135deg, ${colors.primary} 0%, ${colors.primaryDark} 100%)`
-      : 'rgba(255, 255, 255, 0.15)',
-    color: isActive ? '#ffffff' : colors.text,
-    border: isActive ? 'none' : `2px solid rgba(255, 255, 255, 0.4)`,
-    boxShadow: isActive 
-      ? '0 6px 20px rgba(37, 99, 235, 0.4)' 
-      : '0 4px 12px rgba(255, 255, 255, 0.1)',
-    backdropFilter: 'blur(10px)',
+    minWidth: 0,
+    height: '48px',
+    fontSize: '16px',
+    bgcolor: `${BUTTON_BG} !important`,
+    backgroundColor: `${BUTTON_BG} !important`,
+    backgroundImage: 'none !important',
+    color: `${BUTTON_TEXT} !important`,
+    border: isActive ? `2px solid ${BUTTON_BG_HOVER}` : `2px solid ${BUTTON_BG}`,
+    boxShadow: isActive
+      ? '0 4px 12px rgba(31, 83, 220, 0.5)'
+      : '0 2px 8px rgba(31, 83, 220, 0.3)',
+    opacity: 1,
     '&:hover': {
-      background: isActive 
-        ? `linear-gradient(135deg, ${colors.primaryDark} 0%, #1e40af 100%)`
-        : 'rgba(255, 255, 255, 0.25)',
-      boxShadow: isActive 
-        ? '0 8px 25px rgba(37, 99, 235, 0.5)' 
-        : '0 6px 20px rgba(255, 255, 255, 0.2)',
+      bgcolor: `${BUTTON_BG_HOVER} !important`,
+      backgroundColor: `${BUTTON_BG_HOVER} !important`,
+      backgroundImage: 'none !important',
+      boxShadow: '0 6px 16px rgba(31, 83, 220, 0.5)',
       transform: 'translateY(-1px)',
     },
     transition: 'all 0.3s ease'
@@ -435,8 +426,8 @@ const Billing = () => {
   const getBillingTypeIcon = (type, isActive) => {
     const iconStyle = {
       fontSize: '20px',
-      marginRight: '8px',
-      color: isActive ? '#ffffff' : colors.text
+      marginRight: '6px',
+      color: BUTTON_TEXT
     };
 
     switch (type) {
@@ -451,10 +442,11 @@ const Billing = () => {
 
   return (
     <Box sx={{ 
-      backgroundImage: 'url("/bahria-town-background.jpg")', // Add your Bahria Town image path here
+      backgroundImage: 'url("/bahria-town-background.jpg")',
       backgroundSize: 'cover',
       backgroundPosition: 'center',
       backgroundRepeat: 'no-repeat',
+      backgroundAttachment: 'fixed',
       minHeight: '100vh',
       display: 'flex',
       alignItems: 'center',
@@ -463,93 +455,28 @@ const Billing = () => {
       overflow: 'hidden',
       py: { xs: 3, md: 3 },
       px: { xs: 2, sm: 3 },
-      '&::before': {
-        content: '""',
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: 'rgba(0, 43, 91, 0.2)', // Reduced overlay opacity
-        backdropFilter: 'blur(5px)', // Reduced blur effect
-        zIndex: 1,
-      }
     }}>
+      {/* Full-screen glassmorphism layer */}
+      <Box
+        aria-hidden
+        sx={{
+          position: 'absolute',
+          inset: 0,
+          zIndex: 1,
+          pointerEvents: 'none',
+          background: 'linear-gradient(160deg, rgba(255,255,255,0.18) 0%, rgba(0,43,91,0.28) 55%, rgba(0,43,91,0.38) 100%)',
+          backdropFilter: 'blur(5px) saturate(120%)',
+          WebkitBackdropFilter: 'blur(5px) saturate(120%)',
+          border: '1px solid rgba(255,255,255,0.18)',
+        }}
+      />
       
-      <Container maxWidth="sm" sx={{ position: 'relative', zIndex: 2 }}>
-        
-        {/* Header Section - Combined to remove extra space */}
-        <Box sx={{ textAlign: 'center', mb: 1 }}>
-          <Typography
-            variant="h3"
-            component="h1"
-            sx={{
-              fontWeight: "bold",
-              mb: 3,
-              color: colors.text,
-              fontSize: { xs: "1.8rem", md: "2.2rem" },
-              lineHeight: 1.3,
-              textAlign: "center",
-              textShadow: "0 2px 8px rgba(0, 0, 0, 0.4)",
-            }}
-          >
-            <Box
-              component="span"
-              sx={{
-                display: "inline-block",
-                // background: `linear-gradient(135deg, ${colors.primary} 0%, ${colors.primaryDark} 100%)`,
-                color: "white",
-                px: 2.5,
-                py: 0.8,
-                // borderRadius: "10px",
-                // boxShadow: "0 6px 20px rgba(37, 99, 235, 0.5)",
-                mr: 1.5,
-                fontSize: { xs: "1.3rem", md: "1.8rem" },
-                // border: "1px solid rgba(255, 255, 255, 0.3)",
-              }}
-            >
-              BAHRIA TOWN BILLING SYSTEM
-            </Box>
-            {/* BAHRIA TOWN BILLING SYSTEM{" "} */}
-            <Typography
-              component="span"
-              sx={{
-                fontWeight: "600",
-                color: colors.textLight,
-                fontSize: { xs: "1rem", md: "1.2rem" },
-                ml: 1,
-                textShadow: "0 1px 4px rgba(0, 0, 0, 0.3)",
-              }}
-            >
-              Generate Duplicate Bill
-            </Typography>
-          </Typography>
-
-
-
-
-          {/* <Typography 
-            variant="h5" 
-            component="h2" 
-            sx={{ 
-              fontWeight: '600', 
-              color: colors.textLight,
-              fontSize: { xs: '1.1rem', md: '1.3rem' },
-              letterSpacing: '0.3px',
-              textShadow: '0 1px 4px rgba(0, 0, 0, 0.3)',
-              mb: 0 // Remove bottom margin to eliminate extra space
-            }}
-          >
-            Generate Duplicate Bill
-          </Typography> */}
-        </Box>
-
-        {/* Error Message - Glass effect */}
+      <Container maxWidth="lg" sx={{ position: 'relative', zIndex: 2, overflow: 'visible' }}>
         {error && (
-          <Alert 
-            severity="error" 
-            sx={{ 
-              mb: 2, // Reduced margin
+          <Alert
+            severity="error"
+            sx={{
+              mb: 2,
               borderRadius: '10px',
               boxShadow: '0 3px 10px rgba(220, 38, 38, 0.3)',
               textAlign: 'center',
@@ -557,7 +484,6 @@ const Billing = () => {
               fontWeight: '500',
               backgroundColor: 'rgba(220, 38, 38, 0.85)',
               color: 'white',
-              backdropFilter: 'blur(8px)',
               py: 1,
               '& .MuiAlert-icon': {
                 fontSize: '22px',
@@ -569,97 +495,180 @@ const Billing = () => {
           </Alert>
         )}
 
-        {/* Billing Type Selection with Icons - Directly after subtitle */}
-        <Box sx={{ mb: 3 }}>
-          <Box sx={{ 
-            display: 'flex', 
-            gap: 1.5, 
+        <Box
+          sx={{
+            display: 'flex',
             justifyContent: 'center',
-            flexWrap: { xs: 'wrap', sm: 'nowrap' }
-          }}>
-            {["electricity", "maintenance"].map((type) => (
-              <Button 
-                key={type} 
-                variant={billingData.billingType === type ? "contained" : "outlined"} 
-                onClick={() => handleBillingTypeChange(type)}
-                sx={billingTypeButtonStyle(billingData.billingType === type)}
-                startIcon={getBillingTypeIcon(type, billingData.billingType === type)}
-              >
-                {type.charAt(0).toUpperCase() + type.slice(1)}
-              </Button>
-            ))}
-          </Box>
-        </Box>
-
-        {/* Form Fields - Reduced spacing */}
-        <Box sx={{ mb: 3 }} onKeyDown={handleKeyDown}>
-          {/* BTNo Input */}
-          <Box sx={{ mb: 2 }}>
-            <TextField 
-              sx={fieldStyles} 
-              label="BT Number" 
-              name="btNo" 
-              value={billingData.btNo} 
-              onChange={handleInputChange} 
-              placeholder="Enter your BT Number (e.g 12345)" 
-              fullWidth 
-              inputRef={btNoRef}   // ✅ Yeh line zaroori hai
-            />
-          </Box>
-
-          {/* Project Dropdown */}
-          <Box>
-            <FormControl fullWidth sx={fieldStyles}>
-              <InputLabel>Select Project</InputLabel>
-              <Select 
-                name="project" 
-                value={billingData.project} 
-                onChange={handleProjectChange} 
-                label="Select Project"
-              >
-                {projects.map((project) => (
-                  <MenuItem key={project.value} value={project.value}>
-                    {project.label}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-          </Box>
-        </Box>
-
-        {/* Action Buttons - Reduced spacing */}
-        <Box sx={{ 
-          display: 'flex', 
-          gap: 1.5, 
-          justifyContent: 'center',
-          alignItems: 'center',
-          mt: 3
-        }}>
-          <Button 
-            variant="contained" 
-            onClick={handleGenerate} 
-            size="large" 
-            disabled={loading}
-            sx={primaryButtonStyle}
+            width: '100%',
+          }}
+        >
+          {/* Form content on full-screen glass */}
+          <Box
+            sx={{
+              ...formPanelSx,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 0,
+              maxWidth: 600,
+            }}
           >
-            {loading ? (
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <CircularProgress size={18} color="inherit" />
-                Generating...
-              </Box>
-            ) : (
-              "Generate Bill"
-            )}
-          </Button>
-          <Button 
-            variant="outlined" 
-            onClick={resetForm} 
-            size="large" 
-            sx={resetButtonStyle}
-            startIcon={<RestartAltIcon />}
-          >
-            Reset
-          </Button>
+            <Typography
+              component="h2"
+              sx={{
+                fontWeight: 700,
+                color: colors.text,
+                fontSize: { xs: '1.15rem', sm: '1.3rem' },
+                textAlign: 'center',
+                textShadow: '0 2px 8px rgba(0, 0, 0, 0.35)',
+                m: 0,
+                pb: 1.5,
+              }}
+            >
+              Generate Duplicate Bill
+            </Typography>
+
+            <Divider sx={{ borderColor: '#D4AF37', borderBottomWidth: 2, mb: 1.5 }} />
+
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: 1,
+                width: '100%',
+                pb: 1.5,
+              }}
+            >
+              {['electricity', 'maintenance'].map((type) => (
+                <Button
+                  key={type}
+                  variant="contained"
+                  disableElevation
+                  onClick={() => handleBillingTypeChange(type)}
+                  sx={{
+                    ...billingTypeButtonStyle(billingData.billingType === type),
+                    flex: 'unset',
+                    minWidth: 0,
+                    width: '100%',
+                  }}
+                  startIcon={getBillingTypeIcon(type, billingData.billingType === type)}
+                >
+                  {type.charAt(0).toUpperCase() + type.slice(1)}
+                </Button>
+              ))}
+            </Box>
+
+            <Divider sx={{ borderColor: '#D4AF37', borderBottomWidth: 2, mb: 1.5 }} />
+
+            <Box
+              onKeyDown={handleKeyDown}
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+                gap: 1.25,
+                width: '100%',
+                pb: 1.5,
+              }}
+            >
+              <TextField
+                sx={fieldStyles}
+                label="BT Number"
+                name="btNo"
+                value={billingData.btNo}
+                onChange={handleInputChange}
+                placeholder="Enter your BT Number (e.g 12345)"
+                fullWidth
+                inputRef={btNoRef}
+              />
+
+              <FormControl fullWidth sx={fieldStyles}>
+                <InputLabel>Select Project</InputLabel>
+                <Select
+                  name="project"
+                  value={billingData.project}
+                  onChange={handleProjectChange}
+                  label="Select Project"
+                >
+                  {projects.map((project) => (
+                    <MenuItem key={project.value} value={project.value}>
+                      {project.label}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Box>
+
+            <Divider sx={{ borderColor: '#D4AF37', borderBottomWidth: 2, mb: 1.5 }} />
+
+            {/* CAPTCHA — full-width field */}
+            <Box
+              sx={{
+                position: 'relative',
+                zIndex: 10,
+                isolation: 'isolate',
+                transform: 'translateZ(0)',
+                width: '100%',
+                backgroundColor: '#ffffff',
+                borderRadius: '8px',
+                px: 1.5,
+                py: 1.25,
+                minHeight: 78,
+                boxShadow: '0 2px 8px rgba(0,0,0,0.18)',
+                overflow: 'visible',
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center',
+                mb: 1.5,
+                '& > div': {
+                  width: '100% !important',
+                  display: 'flex !important',
+                  justifyContent: 'center',
+                },
+              }}
+            >
+              <ReCAPTCHA
+                ref={captchaRef}
+                sitekey={RECAPTCHA_SITE_KEY}
+                theme="light"
+                size="normal"
+                onChange={handleCaptchaChange}
+                onExpired={resetCaptcha}
+                onErrored={resetCaptcha}
+              />
+            </Box>
+
+            <Divider sx={{ borderColor: '#D4AF37', borderBottomWidth: 2, mb: 1.5 }} />
+
+            {/* Generate Bill below CAPTCHA */}
+            <Button
+              variant="contained"
+              onClick={handleGenerate}
+              disabled={loading || !captchaToken}
+              disableElevation
+              sx={{
+                ...primaryButtonStyle,
+                minWidth: 160,
+                height: 48,
+                width: '100%',
+                '&.MuiButton-root.Mui-disabled': {
+                  bgcolor: '#1f53dc !important',
+                  backgroundColor: '#1f53dc !important',
+                  backgroundImage: 'none !important',
+                  color: '#ffffff !important',
+                  opacity: 0.65,
+                  WebkitTextFillColor: '#ffffff',
+                },
+              }}
+            >
+              {loading ? (
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, justifyContent: 'center' }}>
+                  <CircularProgress size={18} color="inherit" />
+                  Generating...
+                </Box>
+              ) : (
+                'Generate Bill'
+              )}
+            </Button>
+          </Box>
         </Box>
       </Container>
     </Box>

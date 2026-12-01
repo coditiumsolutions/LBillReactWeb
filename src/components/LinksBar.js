@@ -162,12 +162,12 @@
 import React from "react";
 import {
   Paper,
-  Container,
   Box,
   Button,
   IconButton,
   Menu,
   MenuItem,
+  Typography,
   useMediaQuery,
 } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
@@ -227,171 +227,191 @@ const LinksBar = () => {
         right: 0,
         zIndex: 1100,
         borderRadius: 0,
-        height: "70px", // 👈 Height thori badhai
+        height: "52px",
         display: "flex",
         alignItems: "center",
       }}
     >
-      <Container maxWidth="lg" sx={{ height: "100%" }}>
+      <Box
+        sx={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          height: "100%",
+          width: "100%",
+          px: { xs: 1.5, sm: 3 },
+          py: 0.5,
+        }}
+      >
+        {/* Logo + title */}
         <Box
           sx={{
             display: "flex",
-            justifyContent: "space-between",
             alignItems: "center",
-            height: "100%",
-            py: 1, // 👈 Padding maintain kari
+            gap: { xs: 1, sm: 1.5 },
+            flexShrink: 1,
+            minWidth: 0,
           }}
         >
-          {/* ✅ Logo - Right side space kam kiya */}
-          <Box sx={{ 
-            display: "flex", 
-            alignItems: "center",
-            marginLeft: 3, // 👈 Left side spacing minimal
-            flexShrink: 0, // 👈 Logo ka size fixed rahega
-            marginRight: -2
-          }}>
-            <img
-              src="/logo.png"
-              alt="logo"
-              style={{
-                width: 70, // 👈 Logo size badhaya
-                height: 90, // 👈 Height bhi badhai
-                objectFit: "contain",
-                cursor: "pointer",
-              }}
-              onClick={() => {
-                setActiveTab("billing");
-                navigate("/", { state: { scrollTo: "billing" } });
-              }}
-            />
-          </Box>
+          <Box
+            component="img"
+            src="/logo.png"
+            alt="logo"
+            sx={{
+              width: { xs: 40, sm: 48 },
+              height: { xs: 44, sm: 52 },
+              objectFit: "contain",
+              cursor: "pointer",
+              flexShrink: 0,
+            }}
+            onClick={() => {
+              setActiveTab("billing");
+              navigate("/", { state: { scrollTo: "billing" } });
+            }}
+          />
+          <Typography
+            component="div"
+            sx={{
+              fontWeight: 800,
+              color: "#002e5b",
+              fontSize: { xs: "0.78rem", sm: "0.95rem", md: "1.1rem" },
+              lineHeight: 1.2,
+              letterSpacing: "0.02em",
+              whiteSpace: { xs: "normal", md: "nowrap" },
+            }}
+          >
+            Billing System, Bahria Town Lahore
+          </Typography>
+        </Box>
 
-          {/* ✅ Desktop Links - center me rahenge */}
-          {!isMobile ? (
-            <Box sx={{ 
-              flex: 1, 
-              display: "flex", 
-              justifyContent: "center", 
+        {/* Desktop links — pinned to the right */}
+        {!isMobile ? (
+          <Box
+            sx={{
+              display: "flex",
+              justifyContent: "flex-end",
               alignItems: "center",
-              marginRight: 8, // 👈 Right side space kam kiya ta ke options center me rahen
-            }}>
+              flexShrink: 0,
+              ml: 2,
+            }}
+          >
+            {tabs.map((tab) => (
+              <Button
+                key={tab.id}
+                onClick={() => handleClick(tab)}
+                sx={{
+                  color: "#3368A0",
+                  borderRadius: 0,
+                  px: { sm: 1, md: 1.5 },
+                  py: 0.75,
+                  fontSize: "0.85rem",
+                  fontWeight: activeTab === tab.id ? 700 : 500,
+                  minHeight: "auto",
+                  minWidth: "auto",
+                  position: "relative",
+                  overflow: "hidden",
+                  "&::after": {
+                    content: '""',
+                    position: "absolute",
+                    bottom: 0,
+                    left: "50%",
+                    width: activeTab === tab.id ? "80%" : "0%",
+                    height: "3px",
+                    backgroundColor: "#3368A0",
+                    transition: "all 0.3s ease-in-out",
+                    transform: "translateX(-50%)",
+                  },
+                  "&:hover::after": {
+                    width: "80%",
+                    backgroundColor: "#3368A0",
+                  },
+                  "&:hover": {
+                    backgroundColor: "rgba(51,104,160,0.08)",
+                    color: "#3368A0",
+                  },
+                }}
+              >
+                {tab.label}
+              </Button>
+            ))}
+          </Box>
+        ) : (
+          <>
+            <IconButton
+              onClick={handleMenuOpen}
+              sx={{
+                padding: "10px",
+                flexShrink: 0,
+                "&:hover": { backgroundColor: "rgba(0,46,91,0.05)" },
+              }}
+            >
+              <MenuIcon sx={{ color: "#002e5b", fontSize: "1.8rem" }} />
+            </IconButton>
+
+            <Menu
+              anchorEl={anchorEl}
+              open={Boolean(anchorEl)}
+              onClose={handleMenuClose}
+              PaperProps={{
+                sx: {
+                  backgroundColor: "white",
+                  color: "#002e5b",
+                  mt: 1,
+                  width: "100vw",
+                  maxWidth: "100%",
+                  left: "0 !important",
+                  right: "0 !important",
+                  borderRadius: 0,
+                  boxShadow: "0 4px 6px rgba(0,0,0,0.1)",
+                },
+              }}
+              transformOrigin={{ horizontal: "right", vertical: "top" }}
+              anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
+            >
               {tabs.map((tab) => (
-                <Button
+                <MenuItem
                   key={tab.id}
                   onClick={() => handleClick(tab)}
                   sx={{
                     color: activeTab === tab.id ? "#002e5b" : "text.secondary",
-                    borderRadius: 0,
-                    px: 2.5,
-                    py: 1.5, // 👈 Padding maintain kari
-                    fontSize: "0.95rem",
-                    minHeight: "auto",
-                    position: 'relative', // 👈 Underline animation ke liye
-                    overflow: 'hidden', // 👈 Animation overflow hide karega
+                    fontWeight: activeTab === tab.id ? 600 : 400,
+                    fontSize: "1rem",
+                    py: 1.5,
+                    borderBottom: "1px solid rgba(0,0,0,0.1)",
+                    display: "flex",
+                    justifyContent: "center",
+                    textAlign: "center",
+                    position: "relative",
+                    overflow: "hidden",
                     "&::after": {
                       content: '""',
-                      position: 'absolute',
+                      position: "absolute",
                       bottom: 0,
-                      left: '50%',
-                      width: activeTab === tab.id ? '80%' : '0%',
-                      height: '3px',
-                      backgroundColor: '#002e5b',
-                      transition: 'all 0.3s ease-in-out',
-                      transform: 'translateX(-50%)',
+                      left: "50%",
+                      width: activeTab === tab.id ? "60%" : "0%",
+                      height: "2px",
+                      backgroundColor: "#002e5b",
+                      transition: "all 0.3s ease-in-out",
+                      transform: "translateX(-50%)",
                     },
                     "&:hover::after": {
-                      width: '80%',
-                      backgroundColor: '#002e5b',
+                      width: "60%",
+                    },
+                    "&:last-child": {
+                      borderBottom: "none",
                     },
                     "&:hover": {
                       backgroundColor: "rgba(0,46,91,0.05)",
-                      color: "#002e5b",
                     },
                   }}
                 >
                   {tab.label}
-                </Button>
+                </MenuItem>
               ))}
-            </Box>
-          ) : (
-            <>
-              {/* ✅ Mobile Dropdown Menu - sirf mobile par dikhega */}
-              <IconButton 
-                onClick={handleMenuOpen}
-                sx={{ 
-                  padding: "10px",
-                  flexShrink: 0, // 👈 Menu icon ka size fixed rahega
-                  "&:hover": { backgroundColor: "rgba(0,46,91,0.05)" }
-                }}
-              >
-                <MenuIcon sx={{ color: "#002e5b", fontSize: "1.8rem" }} />
-              </IconButton>
-
-              <Menu
-                anchorEl={anchorEl}
-                open={Boolean(anchorEl)}
-                onClose={handleMenuClose}
-                PaperProps={{
-                  sx: {
-                    backgroundColor: "white",
-                    color: "#002e5b",
-                    mt: 1, // 👈 Uper se gap badhaya (previously 0.5)
-                    width: "100vw",
-                    maxWidth: "100%",
-                    left: "0 !important",
-                    right: "0 !important",
-                    borderRadius: 0,
-                    boxShadow: "0 4px 6px rgba(0,0,0,0.1)",
-                  },
-                }}
-                transformOrigin={{ horizontal: 'right', vertical: 'top' }}
-                anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
-              >
-                {tabs.map((tab) => (
-                  <MenuItem
-                    key={tab.id}
-                    onClick={() => handleClick(tab)}
-                    sx={{
-                      color: activeTab === tab.id ? "#002e5b" : "text.secondary",
-                      fontWeight: activeTab === tab.id ? 600 : 400,
-                      fontSize: "1rem",
-                      py: 1.5,
-                      borderBottom: "1px solid rgba(0,0,0,0.1)",
-                      display: 'flex', // 👈 Center alignment ke liye
-                      justifyContent: 'center', // 👈 Text ko center me laya
-                      textAlign: 'center', // 👈 Text center align
-                      position: 'relative', // 👈 Mobile menu animation ke liye
-                      overflow: 'hidden', // 👈 Animation overflow hide karega
-                      "&::after": {
-                        content: '""',
-                        position: 'absolute',
-                        bottom: 0,
-                        left: '50%',
-                        width: activeTab === tab.id ? '60%' : '0%',
-                        height: '2px',
-                        backgroundColor: '#002e5b',
-                        transition: 'all 0.3s ease-in-out',
-                        transform: 'translateX(-50%)',
-                      },
-                      "&:hover::after": {
-                        width: '60%',
-                      },
-                      "&:last-child": {
-                        borderBottom: "none",
-                      },
-                      "&:hover": {
-                        backgroundColor: "rgba(0,46,91,0.05)",
-                      },
-                    }}
-                  >
-                    {tab.label}
-                  </MenuItem>
-                ))}
-              </Menu>
-            </>
-          )}
-        </Box>
-      </Container>
+            </Menu>
+          </>
+        )}
+      </Box>
     </Paper>
   );
 };

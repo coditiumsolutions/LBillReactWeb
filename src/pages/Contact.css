@@ -52,7 +52,7 @@
 }
 
 .contact-form button {
-  background: linear-gradient(to right, #002e5b, #004080);
+  background: #1f53dc;
   color: #fff;
   padding: 14px;
   width: 100%;
@@ -60,6 +60,10 @@
   font-weight: bold;
   border-radius: 6px;
   cursor: pointer;
+}
+
+.contact-form button:hover {
+  background: #1a46bb;
 }
 
 /* info */

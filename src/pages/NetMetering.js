@@ -151,8 +151,9 @@ const NetMeteringPage = () => {
                     target="_blank"
                     rel="noopener noreferrer"
                     sx={{
-                      backgroundColor: "#002e5b",
-                      "&:hover": { backgroundColor: "#00498a" },
+                      backgroundColor: "#1f53dc",
+                      color: "#fff",
+                      "&:hover": { backgroundColor: "#1a46bb", color: "#fff" },
                     }}
                   >
                     {doc.external ? "Visit Site" : "Download"}

@@ -56,13 +56,20 @@ const Subscribe = () => {
 
           <Button
             variant="contained"
-            color="primary"
             size="large"
+            disableElevation
             sx={{
               borderRadius: "0 30px 30px 0",
               padding: "15px 30px",
               fontWeight: "bold",
               letterSpacing: "1px",
+              bgcolor: "#1f53dc !important",
+              backgroundColor: "#1f53dc !important",
+              color: "#fff !important",
+              "&:hover": {
+                bgcolor: "#1a46bb !important",
+                backgroundColor: "#1a46bb !important",
+              },
             }}
           >
             SUBSCRIBE
